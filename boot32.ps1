@@ -1,160 +1,165 @@
-# Instala, ativa ou remove a opcao de boot "Windows 32 CUs".
-#   Instalar : copia o programa para a particao de boot, cria a opcao no FIM da
-#              lista e a usa SO no proximo boot. O Windows normal segue padrao.
-#   Padrao   : poe "Windows 32 CUs" como primeira opcao (depois de testar).
-#   Normal   : volta o Windows normal para primeira opcao, sem desinstalar.
-#   Remover  : apaga a opcao e o programa.
-#   Atualizar: troca o programa instalado por este e poe os 32 CUs em primeiro.
-#              Com -SemInicioRapido, desliga tambem a Inicializacao Rapida, para
-#              que Desligar e ligar sempre passe por um boot completo.
-#   Estado   : mostra a ordem de boot e o programa instalado, sem mudar nada.
-# Nunca altera \EFI\Microsoft nem a entrada original do Windows.
+# Installs, enables or removes the "Windows 32 CUs" boot option.
+#   Install : copies the program to the boot partition, creates the option at the END of
+#             the list and uses it for the next boot ONLY. Normal Windows stays default.
+#   Default : makes "Windows 32 CUs" the first option (after testing it).
+#   Normal  : makes normal Windows the first option again, without uninstalling.
+#   Update  : replaces the installed program with this one and puts the 32 CUs first.
+#             With -NoFastStartup it also turns off Fast Startup, so that shutting down
+#             and powering on always goes through a full boot.
+#   Status  : shows the boot order and the installed program, without changing anything.
+#   Remove  : deletes the option and the program.
+# It never changes \EFI\Microsoft or the original Windows boot entry.
 param(
-    [Parameter(Mandatory)][ValidateSet('Instalar', 'Padrao', 'Normal', 'Remover', 'Atualizar', 'Estado')][string]$Acao,
-    [switch]$Simular,
-    [switch]$SemInicioRapido
+    [Parameter(Mandatory)][ValidateSet('Install', 'Default', 'Normal', 'Update', 'Status', 'Remove')][string]$Action,
+    [switch]$DryRun,
+    [switch]$NoFastStartup
 )
 $ErrorActionPreference = 'Stop'
-$nome = 'Windows 32 CUs'
-$casa = Join-Path $env:ProgramData 'RX6600_32CU'      # guarda script, programa e estado
-$estado = Join-Path $casa 'entrada.txt'
-$pastaEfi = '\EFI\RX6600_32CU'
-$arquivo = 'rx6600_32cu_auto.efi'
+$title = 'Windows 32 CUs'
+$homeDir = Join-Path $env:ProgramData 'RX6600_32CU'   # keeps the script, program and state
+$stateFile = Join-Path $homeDir 'entry.txt'
+$efiDir = '\EFI\RX6600_32CU'
+$program = 'rx6600_32cu_auto.efi'
 $guidRe = '\{[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\}'
+$fakeGuid = '{11111111-2222-3333-4444-555555555555}'
 
-function Invoke-Bcd([string[]]$Argumentos) {
-    if ($Simular) { Write-Host "  bcdedit $($Argumentos -join ' ')"; return '{11111111-2222-3333-4444-555555555555}' }
-    $saida = & bcdedit.exe @Argumentos
-    if ($LASTEXITCODE) { throw "bcdedit $($Argumentos -join ' ') falhou: $saida" }
-    return ($saida -join "`n")
+function Invoke-Bcd([string[]]$Arguments) {
+    if ($DryRun) { Write-Host "  bcdedit $($Arguments -join ' ')"; return $fakeGuid }
+    $output = & bcdedit.exe @Arguments
+    if ($LASTEXITCODE) { throw "bcdedit $($Arguments -join ' ') failed: $output" }
+    return ($output -join "`n")
 }
 
-function Invoke-NaParticaoEfi([scriptblock]$Bloco) {
-    $letra = 'S', 'T', 'U', 'V', 'W', 'X', 'Y' | Where-Object { -not (Test-Path "${_}:\") } | Select-Object -First 1
-    if (-not $letra) { throw 'Sem letra livre para abrir a particao de boot.' }
-    if ($Simular) { Write-Host "  mountvol ${letra}: /S  ...  /D"; return }
-    & mountvol.exe "${letra}:" /S
-    if ($LASTEXITCODE) { throw 'Nao consegui abrir a particao de boot.' }
-    try { & $Bloco "${letra}:" } finally { & mountvol.exe "${letra}:" /D }
+function Invoke-OnEfiPartition([scriptblock]$Block) {
+    $letter = 'S', 'T', 'U', 'V', 'W', 'X', 'Y' | Where-Object { -not (Test-Path "${_}:\") } | Select-Object -First 1
+    if (-not $letter) { throw 'No free drive letter to open the boot partition.' }
+    if ($DryRun) { Write-Host "  mountvol ${letter}: /S  ...  /D"; return }
+    & mountvol.exe "${letter}:" /S
+    if ($LASTEXITCODE) { throw 'Could not open the boot partition.' }
+    try { & $Block "${letter}:" } finally { & mountvol.exe "${letter}:" /D }
 }
 
-function Get-Entrada {
-    if ($Simular) { return '{11111111-2222-3333-4444-555555555555}' }
-    if (-not (Test-Path $estado)) { throw "'$nome' nao esta instalado." }
-    $g = (Get-Content $estado -TotalCount 1).Trim()
-    if ($g -notmatch "^$guidRe$") { throw 'Arquivo de estado invalido.' }
-    # So mexe se a entrada ainda for a nossa.
-    $lista = Invoke-Bcd @('/enum', $g)
-    if ($lista -notmatch [regex]::Escape($arquivo)) { throw 'A entrada guardada nao e a do programa; nao mexi.' }
+function Get-Entry {
+    if ($DryRun) { return $fakeGuid }
+    if (-not (Test-Path $stateFile)) { throw "'$title' is not installed." }
+    $g = (Get-Content $stateFile -TotalCount 1).Trim()
+    if ($g -notmatch "^$guidRe$") { throw 'Invalid state file.' }
+    # Only touch the entry if it is still ours.
+    $list = Invoke-Bcd @('/enum', $g)
+    if ($list -notmatch [regex]::Escape($program)) { throw 'The saved entry does not belong to this program; nothing was changed.' }
     return $g
 }
 
-if (-not $Simular) {
-    $eu = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
-    if (-not $eu.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Precisa rodar como administrador.' }
+function Get-Source {
+    $source = Join-Path $PSScriptRoot $program
+    if (-not (Test-Path $source)) { throw "$program was not found next to the script." }
+    return $source
+}
+
+if (-not $DryRun) {
+    $me = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+    if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Run this as administrator.' }
 }
 
 try {
-    switch ($Acao) {
-        'Instalar' {
-            if (Test-Path $estado) { throw "Ja esta instalado. Use -Acao Remover antes." }
-            $origem = Join-Path $PSScriptRoot $arquivo
-            if (-not (Test-Path $origem)) { throw "Nao achei $arquivo ao lado do script." }
-            $hash = (Get-FileHash $origem).Hash
+    switch ($Action) {
+        'Install' {
+            if (Test-Path $stateFile) { throw 'Already installed. Use -Action Remove first.' }
+            $source = Get-Source
+            $hash = (Get-FileHash $source).Hash
             $sb = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\SecureBoot\State' -ErrorAction SilentlyContinue).UEFISecureBootEnabled
-            if ($sb -eq 1) { throw 'O Secure Boot esta ligado e o hash ainda nao foi cadastrado.' }
+            if ($sb -eq 1) { throw 'Secure Boot is on. Turn it off before installing.' }
 
-            Write-Host '1) Copia de seguranca da configuracao de boot'
-            if (-not $Simular) {
-                New-Item -ItemType Directory -Force $casa | Out-Null
-                Copy-Item $origem, $PSCommandPath $casa -Force
+            Write-Host '1) Backup of the boot configuration'
+            if (-not $DryRun) {
+                New-Item -ItemType Directory -Force $homeDir | Out-Null
+                Copy-Item $source, $PSCommandPath $homeDir -Force
             }
-            $null = Invoke-Bcd @('/export', (Join-Path $casa "bcd_antes_$(Get-Date -Format yyyyMMdd_HHmmss)"))
+            $null = Invoke-Bcd @('/export', (Join-Path $homeDir "bcd_before_$(Get-Date -Format yyyyMMdd_HHmmss)"))
 
-            Write-Host '2) Copia do programa para a particao de boot'
-            Invoke-NaParticaoEfi {
+            Write-Host '2) Copy of the program to the boot partition'
+            Invoke-OnEfiPartition {
                 param($d)
-                if (-not (Test-Path "$d\EFI\Microsoft\Boot\bootmgfw.efi")) { throw 'Esta particao nao e a do Windows.' }
-                New-Item -ItemType Directory -Force "$d$pastaEfi" | Out-Null
-                Copy-Item $origem "$d$pastaEfi\$arquivo" -Force
-                if ((Get-FileHash "$d$pastaEfi\$arquivo").Hash -ne $hash) { throw 'A copia saiu diferente do original.' }
+                if (-not (Test-Path "$d\EFI\Microsoft\Boot\bootmgfw.efi")) { throw 'This is not the Windows boot partition.' }
+                New-Item -ItemType Directory -Force "$d$efiDir" | Out-Null
+                Copy-Item $source "$d$efiDir\$program" -Force
+                if ((Get-FileHash "$d$efiDir\$program").Hash -ne $hash) { throw 'The copy does not match the original.' }
             }
 
-            Write-Host '3) Opcao de boot nova, no fim da lista'
-            $g = [regex]::Match((Invoke-Bcd @('/copy', '{bootmgr}', '/d', $nome)), $guidRe).Value
-            if (-not $g) { throw 'Nao consegui criar a opcao de boot.' }
+            Write-Host '3) New boot option, at the end of the list'
+            $g = [regex]::Match((Invoke-Bcd @('/copy', '{bootmgr}', '/d', $title)), $guidRe).Value
+            if (-not $g) { throw 'Could not create the boot option.' }
             try {
-                $null = Invoke-Bcd @('/set', $g, 'path', "$pastaEfi\$arquivo")
+                $null = Invoke-Bcd @('/set', $g, 'path', "$efiDir\$program")
                 $null = Invoke-Bcd @('/set', '{fwbootmgr}', 'displayorder', $g, '/addlast')
-                if (-not $Simular) { Set-Content $estado $g -Encoding ascii }
-                Write-Host '4) Usar so no proximo boot'
+                if (-not $DryRun) { Set-Content $stateFile $g -Encoding ascii }
+                Write-Host '4) Use it for the next boot only'
                 $null = Invoke-Bcd @('/set', '{fwbootmgr}', 'bootsequence', $g)
             } catch {
-                if (-not $Simular) { & bcdedit.exe /delete $g | Out-Null; Remove-Item $estado -ErrorAction SilentlyContinue }
+                if (-not $DryRun) { & bcdedit.exe /delete $g | Out-Null; Remove-Item $stateFile -ErrorAction SilentlyContinue }
                 throw
             }
-            Write-Host "`nPRONTO. Reinicie: so o proximo boot usa os 32 CUs."
+            Write-Host "`nDONE. Restart: only the next boot uses the 32 CUs."
         }
-        'Padrao' {
-            $null = Invoke-Bcd @('/set', '{fwbootmgr}', 'displayorder', (Get-Entrada), '/addfirst')
-            Write-Host "PRONTO. '$nome' agora e a primeira opcao."
+        'Default' {
+            $null = Invoke-Bcd @('/set', '{fwbootmgr}', 'displayorder', (Get-Entry), '/addfirst')
+            Write-Host "DONE. '$title' is now the first option."
         }
         'Normal' {
             $null = Invoke-Bcd @('/set', '{fwbootmgr}', 'displayorder', '{bootmgr}', '/addfirst')
-            Write-Host 'PRONTO. O Windows normal voltou a ser a primeira opcao.'
+            Write-Host 'DONE. Normal Windows is the first option again.'
         }
-        'Atualizar' {
-            $g = Get-Entrada
-            $origem = Join-Path $PSScriptRoot $arquivo
-            if (-not (Test-Path $origem)) { throw "Nao achei $arquivo ao lado do script." }
-            $hash = (Get-FileHash $origem).Hash
-            Write-Host '1) Troca do programa na particao de boot'
-            Invoke-NaParticaoEfi {
+        'Update' {
+            $g = Get-Entry
+            $source = Get-Source
+            $hash = (Get-FileHash $source).Hash
+            Write-Host '1) Replacing the program on the boot partition'
+            Invoke-OnEfiPartition {
                 param($d)
-                $destino = "$d$pastaEfi\$arquivo"
-                if (-not (Test-Path $destino)) { throw 'O programa instalado nao esta na particao de boot.' }
-                Copy-Item $destino "$destino.anterior" -Force
-                Copy-Item $origem $destino -Force
-                if ((Get-FileHash $destino).Hash -ne $hash) {
-                    Copy-Item "$destino.anterior" $destino -Force
-                    throw 'A copia saiu diferente do original; devolvi o anterior.'
+                $target = "$d$efiDir\$program"
+                if (-not (Test-Path $target)) { throw 'The installed program is not on the boot partition.' }
+                Copy-Item $target "$target.previous" -Force
+                Copy-Item $source $target -Force
+                if ((Get-FileHash $target).Hash -ne $hash) {
+                    Copy-Item "$target.previous" $target -Force
+                    throw 'The copy does not match the original; the previous program was put back.'
                 }
-                Remove-Item "$destino.anterior" -Force
+                Remove-Item "$target.previous" -Force
             }
-            if (-not $Simular -and $PSScriptRoot -ne $casa) { Copy-Item $origem, $PSCommandPath $casa -Force }
-            Write-Host '2) 32 CUs como primeira opcao'
+            if (-not $DryRun -and $PSScriptRoot -ne $homeDir) { Copy-Item $source, $PSCommandPath $homeDir -Force }
+            Write-Host '2) 32 CUs as the first option'
             $null = Invoke-Bcd @('/set', '{fwbootmgr}', 'displayorder', $g, '/addfirst')
-            if ($SemInicioRapido) {
-                Write-Host '3) Inicializacao Rapida desligada'
-                if (-not $Simular) {
+            if ($NoFastStartup) {
+                Write-Host '3) Fast Startup turned off'
+                if (-not $DryRun) {
                     Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' HiberbootEnabled 0 -Type DWord
                 }
             }
-            Write-Host "`nPRONTO. Vale a partir do proximo boot."
+            Write-Host "`nDONE. It takes effect on the next boot."
         }
-        'Estado' {
-            $g = Get-Entrada
-            Write-Host "entrada: $g"
+        'Status' {
+            $g = Get-Entry
+            Write-Host "entry: $g"
             Write-Host (Invoke-Bcd @('/enum', '{fwbootmgr}'))
-            Invoke-NaParticaoEfi {
+            Invoke-OnEfiPartition {
                 param($d)
-                Write-Host "programa: $((Get-FileHash "$d$pastaEfi\$arquivo").Hash)"
+                Write-Host "program: $((Get-FileHash "$d$efiDir\$program").Hash)"
             }
         }
-        'Remover' {
-            $g = Get-Entrada
+        'Remove' {
+            $g = Get-Entry
             $null = Invoke-Bcd @('/set', '{fwbootmgr}', 'displayorder', '{bootmgr}', '/addfirst')
             $null = Invoke-Bcd @('/delete', $g)
-            Invoke-NaParticaoEfi {
+            Invoke-OnEfiPartition {
                 param($d)
-                Remove-Item "$d$pastaEfi\$arquivo" -Force -ErrorAction SilentlyContinue
-                Remove-Item "$d$pastaEfi" -ErrorAction SilentlyContinue
+                Remove-Item "$d$efiDir\$program" -Force -ErrorAction SilentlyContinue
+                Remove-Item "$d$efiDir" -ErrorAction SilentlyContinue
             }
-            if (-not $Simular) { Remove-Item $estado }
-            Write-Host 'PRONTO. A opcao e o programa foram removidos do boot.'
+            if (-not $DryRun) { Remove-Item $stateFile }
+            Write-Host 'DONE. The option and the program were removed from the boot.'
         }
     }
 } catch {
-    Write-Host "`nPAREI: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "`nSTOPPED: $($_.Exception.Message)" -ForegroundColor Red
     exit 1
 }

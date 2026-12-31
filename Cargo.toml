@@ -11,5 +11,5 @@ panic = "abort"
 opt-level = "s"
 
 [features]
-# Versao para o disco: sem perguntas e sem espera.
+# Version for the disk: no questions and no waiting.
 auto = []

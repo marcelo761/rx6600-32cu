@@ -1,99 +1,98 @@
-# Medições
+# Measurements
 
-Uma placa só: ASRock RX 6600, Ryzen 7 5700X, Windows 11, Adrenalin 26.12.1,
-31/12/2026. "Energia" é a do chip, não a da placa inteira.
+A single card: ASRock RX 6600, Ryzen 7 5700X, Windows 11, Adrenalin 26.12.1, 31 Dec 2026.
+"Power" is chip power, not total board power.
 
-## 28 contra 32 CUs nas mesmas condições
+## 28 vs 32 CUs under the same conditions
 
-| Teste | 28 CUs | 32 CUs | Diferença |
+| Test | 28 CUs | 32 CUs | Difference |
 |---|---|---|---|
-| Cálculo no Linux (mediana de 12 rodadas, menor é melhor) | 86,7 ms | 78,4 ms | **+10,6%** |
-| FP32 no Windows, stock, aos 5 s | 9,20 T/s | 10,32 T/s | **+12,2%** |
-| Shader + memória no Windows, stock | 1,67 T/s | 1,66 a 1,68 T/s | **nenhuma** |
+| Compute on Linux (median of 12 runs, lower is better) | 86.7 ms | 78.4 ms | **+10.6%** |
+| FP32 on Windows, stock, at 5 s | 9.20 T/s | 10.32 T/s | **+12.2%** |
+| Shader + memory on Windows, stock | 1.67 T/s | 1.66 to 1.68 T/s | **none** |
 
-O máximo teórico é +14,3%. Quando a memória é o limite, os CUs a mais não ajudam.
+The theoretical maximum is +14.3%. When memory is the limit, the extra CUs do not help.
 
-Os 28 CUs do Windows foram medidos depois de suspender o PC: a placa volta com 28
-ativos e o driver ainda conta 32. É uma amostra de 5 segundos por teste.
+The 28 CU figures on Windows were taken after putting the PC to sleep: the card wakes up
+with 28 active CUs while the driver still counts 32. Each one is a single 5-second sample.
 
-## 32 CUs em stock contra 28 CUs com overclock
+## 32 CUs at stock vs 28 CUs overclocked
 
-| Teste | 28 CUs + OC | 32 CUs stock |
+| Test | 28 CUs + OC | 32 CUs stock |
 |---|---|---|
-| FP32 | 10,08 a 9,89 T/s | 10,32 a 10,28 T/s |
-| Clock no FP32 | 2854 a 2776 MHz | 2549 a 2541 MHz |
-| Energia no FP32 | ~120 W | ~100 W |
-| Hotspot no FP32 | 90 °C (40 s) | 71 °C (20 s) |
-| Shader + memória | **1,83 T/s** | 1,68 T/s |
-| Clock da memória | ~1890 MHz | ~1744 MHz |
+| FP32 | 10.08 to 9.89 T/s | 10.32 to 10.28 T/s |
+| Clock during FP32 | 2854 to 2776 MHz | 2549 to 2541 MHz |
+| Power during FP32 | ~120 W | ~100 W |
+| Hotspot during FP32 | 90 °C (40 s) | 71 °C (20 s) |
+| Shader + memory | **1.83 T/s** | 1.68 T/s |
+| Memory clock | ~1890 MHz | ~1744 MHz |
 
 ## FurMark 2.12 (OpenGL), 32 CUs
 
 | | |
 |---|---|
-| FPS | 134 de média (131 a 137) |
-| Duração | 10 min 52 s |
-| Artefatos | 0 |
-| Resolução | 1920 x 1061 (janela, um pouco abaixo de 1080p) |
-| Ajustes | limite de energia em 120 W, ventoinha a ~2500 RPM, memória 1740 MHz |
+| FPS | 134 average (131 to 137) |
+| Duration | 10 min 52 s |
+| Artifacts | 0 |
+| Resolution | 1920 x 1061 (windowed, slightly below 1080p) |
+| Settings | 120 W power limit, fan at ~2500 RPM, memory at 1740 MHz |
 | Clock / hotspot | ~2010 MHz / 83 °C |
 
-### Ajuste de tensão e memória, 32 CUs, 120 W
+### Voltage and memory tuning, 32 CUs, 120 W
 
-| Ajuste no Adrenalin | FPS (lido pelo dono) | Clock | Tensão medida |
+| Adrenalin settings | FPS (read by the owner) | Clock | Measured voltage |
 |---|---|---|---|
-| Núcleo padrão, memória 1750 | 134 | ~2010 MHz | ~890 mV |
-| Mín. 2800, máx. 2900, 1150 mV, memória 1900 | 101 | não medido | 1000 a 1100 mV |
-| 1075 mV, memória 1900 | **143 a 145** | ~2127 MHz | ~860 mV |
-| 1050 mV, memória 1900 | artefatos | - | - |
+| Default core, 1750 memory | 134 | ~2010 MHz | ~890 mV |
+| Min 2800, max 2900, 1150 mV, 1900 memory | 101 | not measured | 1000 to 1100 mV |
+| 1075 mV, 1900 memory | **143 to 145** | ~2127 MHz | ~860 mV |
+| 1050 mV, 1900 memory | artifacts | - | - |
 
-O teste a 1075 mV rodou quase 14 min sem erro de vídeo, com hotspot de até 96 °C
-(ventoinha no automático, ~1750 RPM).
+The 1075 mV test ran for almost 14 minutes without display errors, with a hotspot of up to
+96 °C (automatic fan, ~1750 RPM).
 
-Médias públicas do Geeks3D em 1080p: RX 6600 = 108 FPS, RX 6600 XT = 138 FPS.
-**Não é comparação direta:** aqui o limite de energia estava maior, e falta medir
-esta placa com 28 CUs nos mesmos ajustes.
+Geeks3D public averages at 1080p: RX 6600 = 108 FPS, RX 6600 XT = 138 FPS. **This is not a
+direct comparison:** the power limit here was higher, and this card has not been measured
+with 28 CUs at the same settings.
 https://geeks3d.com/20250113/furmark-2-benchmark-charts-for-p1080-scores/
 
-## Minecraft com Complementary High, 32 CUs
+## Minecraft with Complementary High, 32 CUs
 
-| Limite de energia | Clock | Energia | Hotspot |
+| Power limit | Clock | Power | Hotspot |
 |---|---|---|---|
-| padrão | 2268 MHz | 99 W | 73 °C |
-| aumentado | ~2430 MHz | ~120 W | 86 a 92 °C |
+| default | 2268 MHz | 99 W | 73 °C |
+| raised | ~2430 MHz | ~120 W | 86 to 92 °C |
 
-FPS relatado pelo dono: ~90 em stock, igual ao que ele via com 28 CUs + OC. Não
-foi medido no mesmo ponto do mapa. Foram 6,7 min com a GPU ocupada, sem erro de
-vídeo, incluindo cerca de 2 min com o FurMark aberto junto.
+FPS reported by the owner: ~90 at stock, the same they used to see with 28 CUs + OC. It was
+not measured at the same spot on the map. The GPU was busy for 6.7 minutes without display
+errors, including about 2 minutes with FurMark open at the same time.
 
-## Melhores resultados, 32 CUs, limites aumentados
+## Best results, 32 CUs, raised limits
 
-> Limites do MorePowerTool acima dos de fábrica, sala a 18 °C e ventilador direto na
-> placa. **Não repita isto no dia a dia:** a rodada de 9899 chegou a 109 °C de hotspot.
+> MorePowerTool limits above stock, room at 18 °C and a fan blowing directly at the card.
+> **Do not use this daily:** the 9899 run reached a 109 °C hotspot.
 
-| Teste | Resultado | Comparação |
+| Test | Result | Reference |
 |---|---|---|
-| FurMark P1080 (OpenGL) | **9899** (164 FPS) | médias do Geeks3D: 6600 = 6511, 6600 XT = 8331, 6700 XT = 9783 a 10145 |
-| Superposition 1080p Extreme | **5882** (44,0 FPS) | - |
-| Superposition 1080p High | **13592** (101,7 FPS) | - |
+| FurMark P1080 (OpenGL) | **9899** (164 FPS) | Geeks3D averages: 6600 = 6511, 6600 XT = 8331, 6700 XT = 9783 to 10145 |
+| Superposition 1080p Extreme | **5882** (44.0 FPS) | - |
+| Superposition 1080p High | **13592** (101.7 FPS) | - |
 
-Dados da rodada de 9899, publicados pelo FurMark: até 174 W no chip, até 2446 MHz e
-hotspot de 109 °C. https://www.gpumagick.com/scores/3599550
+Data of the 9899 run, as published by FurMark: up to 174 W chip power, up to 2446 MHz and a
+109 °C hotspot. https://www.gpumagick.com/scores/3599550
 
-É a melhor rodada desta placa contra a média das outras, não uma comparação direta.
+This is the best run of this card against the average of the others, not a direct comparison.
 
-## Conferência de erros, 32 CUs
+## Error checking, 32 CUs
 
-| Teste | Grupos conferidos | Errados |
+| Test | Groups checked | Wrong |
 |---|---|---|
-| Linux, um WGP por vez | 40.960 em cada um dos 16 | 0 |
-| Linux, todos juntos, 45 s | 500 rodadas de 65.536 | 0 |
-| Windows, cálculo (1.327.107 nos CUs novos) | 10.616.832 | 0 |
-| Windows, textura (308.861 nos CUs novos) | 2.490.368 | 0 |
+| Linux, one WGP at a time | 40,960 on each of the 16 | 0 |
+| Linux, all together, 45 s | 500 runs of 65,536 | 0 |
+| Windows, compute (1,327,107 on the new CUs) | 10,616,832 | 0 |
+| Windows, texture (308,861 on the new CUs) | 2,490,368 | 0 |
 
-## O que falta medir
+## Still to be measured
 
-- FurMark e jogos com 28 e 32 CUs, nos mesmos ajustes e no mesmo ponto
+- FurMark and games with 28 and 32 CUs, at the same settings and the same spot
 - Ray tracing
-- Overclock e undervolt com 32 CUs
-- Uso por vários dias
+- Several days of use

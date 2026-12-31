@@ -37,8 +37,6 @@ running afterwards. The code that touches the card is in [src/gpu.rs](src/gpu.rs
 
 Follow the steps in order. Each one is only worth doing if the previous one worked.
 
-The programs print their messages in Portuguese. The ones that matter are explained below.
-
 ## Step 1. Prepare
 
 1. Back up anything important.
@@ -62,7 +60,7 @@ The programs print their messages in Portuguese. The ones that matter are explai
 
 ```
 mount -o ro /dev/disk/by-label/Data /mnt
-python3 /mnt/ler_shaders.py
+python3 /mnt/read_regs.py
 ```
 
 4. Compare with the table. Continue only if you get **exactly** this:
@@ -86,17 +84,16 @@ A defective CU can return wrong results without crashing. **Do not skip this ste
 
 ```
 mount -o ro /dev/disk/by-label/Data /mnt
-python3 /mnt/ligar_shaders.py
+python3 /mnt/enable_cus.py
 ```
 
-4. Continue only if it shows `active_cu_number 32` and `Erros do driver: 0` (driver
-   errors: 0). Then run:
+4. Continue only if it shows `active_cu_number 32` and `Driver errors: 0`. Then run:
 
 ```
-python3 /mnt/testar_calculo.py
+python3 /mnt/test_compute.py
 ```
 
-5. It must end with **`PASSOU`** (passed). If there is any error, do not install.
+5. It must end with **`PASSED`**. If there is any error, do not install.
 6. Shut down with `poweroff` and wait about 10 seconds.
 
 If it freezes or the screen goes black, hold the power button. The card returns to normal
@@ -105,8 +102,7 @@ on its own.
 ## Step 4. Test in Windows from the USB drive
 
 1. Boot from the USB drive and choose `rx6600_32cu.efi` in the Ventoy menu.
-2. When it shows `RX 6600 e Windows encontrados` (RX 6600 and Windows found), press
-   **Enter**. Press **Esc** to leave without changing anything.
+2. When it shows `RX 6600 and Windows found`, press **Enter**. Press **Esc** to leave without changing anything.
 3. In Windows, GPU-Z should show **2048 Unified**.
 4. Run FurMark with the artifact scanner for about 10 minutes and play something offline.
    If you see artifacts, flickering or crashes, do not install.
@@ -116,9 +112,9 @@ on its own.
 The USB drive is no longer needed from here on. Extract the project to a folder, open
 **PowerShell as administrator** in it and run:
 
-    powershell -ExecutionPolicy Bypass -File .\boot32.ps1 -Acao Instalar
+    powershell -ExecutionPolicy Bypass -File .\boot32.ps1 -Action Install
 
-It must end with `PRONTO` (done). `PAREI` means it stopped because of a problem. It creates
+It must end with `DONE`. `STOPPED` means it stopped because of a problem. It creates
 a boot option called **"Windows 32 CUs"** and uses it **for the next boot only**. The
 original Windows boot entry is not changed.
 
@@ -129,7 +125,7 @@ boot is already the normal Windows one.
 
 Only after step 5 works:
 
-    powershell -ExecutionPolicy Bypass -File .\boot32.ps1 -Acao Atualizar -SemInicioRapido
+    powershell -ExecutionPolicy Bypass -File .\boot32.ps1 -Action Update -NoFastStartup
 
 This enables the 32 CUs on every boot and turns off Windows Fast Startup, so that shutting
 down and powering on always goes through a full boot.
@@ -139,20 +135,20 @@ down and powering on always goes through a full boot.
 | I want to | How |
 |---|---|
 | Boot **once** with 28 CUs | Motherboard boot menu > `Windows Boot Manager` |
-| Make normal Windows the default again | `boot32.ps1 -Acao Normal` |
-| **Uninstall** | `boot32.ps1 -Acao Remover` |
+| Make normal Windows the default again | `boot32.ps1 -Action Normal` |
+| **Uninstall** | `boot32.ps1 -Action Remove` |
 | Turn Fast Startup back on | Power Options > Choose what the power buttons do |
 
-Other actions: `Padrao` (32 CUs on every boot) and `Estado` (shows the boot order). Add
-`-Simular` to print the commands without running them.
+Other actions: `Default` (32 CUs on every boot) and `Status` (shows the boot order). Add
+`-DryRun` to print the commands without running them.
 
 ## Common problems
 
 | What happened | Likely cause |
 |---|---|
 | The `.efi` does not show up in Ventoy | It hides files smaller than 32 KB. Download the file again |
-| "O amdgpu ja esta carregado" | `modprobe.blacklist=amdgpu` is missing |
-| "diferente do esperado" (different from expected) | Your card's configuration does not match this one. Nothing was changed |
+| "amdgpu is already loaded" | `modprobe.blacklist=amdgpu` is missing |
+| "not in the expected state" | Your card's configuration does not match this one. Nothing was changed |
 | Back to 28 CUs after sleep | Expected. Restart |
 | Back to 28 CUs after a driver crash | Expected. Restart |
 
@@ -164,10 +160,13 @@ only 28 active**.
 - Compute, texture sampling, FurMark (almost 11 minutes) and a few minutes of Minecraft:
   no errors.
 - 10.6% (Linux) to 12.2% (Windows) faster in pure compute, under the same conditions.
+- The `.efi` files here were rebuilt after the messages were translated to English. The
+  logic is the same and they pass the simulated tests, but these exact builds have not
+  been run on the card yet.
 - **Not tested yet:** hibernation, Secure Boot with the `.efi` hash enrolled, anti-cheat,
   ray tracing and several days of use.
 
-Measurements are in [BENCHMARKS.md](BENCHMARKS.md) (in Portuguese).
+Measurements are in [BENCHMARKS.md](BENCHMARKS.md).
 
 # Building
 
