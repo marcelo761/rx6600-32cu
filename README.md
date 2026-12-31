@@ -3,6 +3,10 @@
 A small UEFI program that re-enables the 4 disabled compute units on an RX 6600 before
 Windows starts. Nothing is flashed to the card: powering off undoes it.
 
+**1st place out of 22 on HWBOT** for the Radeon RX 6600 in Unigine Superposition 1080p
+Xtreme: **5882 points** on stock air cooling (31 Dec 2026), submitted with the shaders
+declared as unlocked. See [BENCHMARKS.md](BENCHMARKS.md).
+
 > **Tested on ONE card only** (ASRock RX 6600, VBIOS 020.003.000.030.800301, Adrenalin
 > 26.12.1). On yours, the 4 CUs may be fused off or defective. This can cause a black
 > screen, crashes, wrong calculations or loss of unsaved work. Use at your own risk, with

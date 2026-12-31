@@ -74,13 +74,27 @@ errors, including about 2 minutes with FurMark open at the same time.
 | Test | Result | Reference |
 |---|---|---|
 | FurMark P1080 (OpenGL) | **9899** (164 FPS) | Geeks3D averages: 6600 = 6511, 6600 XT = 8331, 6700 XT = 9783 to 10145 |
-| Superposition 1080p Extreme | **5882** (44.0 FPS) | - |
+| Superposition 1080p Extreme | **5882** (44.0 FPS) | 1st of 22 on HWBOT, RX 6600 category |
 | Superposition 1080p High | **13592** (101.7 FPS) | - |
 
 Data of the 9899 run, as published by FurMark: up to 174 W chip power, up to 2446 MHz and a
 109 °C hotspot. https://www.gpumagick.com/scores/3599550
 
 This is the best run of this card against the average of the others, not a direct comparison.
+
+### HWBOT submission
+
+| | |
+|---|---|
+| Benchmark | Unigine Superposition 1080p Xtreme |
+| Score | 5882 |
+| Rank on 31 Dec 2026 | **1st of 22** in the Radeon RX 6600 category |
+| Clocks as submitted | 2900 MHz core / 1944 MHz memory |
+| Cooling | Air (stock) |
+| Declared | cores/shaders unlocked, stock VBIOS, MorePowerTool |
+
+It was submitted in the category of the original hardware. The rank can change as others
+submit, and the result is subject to HWBOT moderation.
 
 ## Error checking, 32 CUs
 
