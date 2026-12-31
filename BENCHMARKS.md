@@ -66,6 +66,27 @@ FPS reported by the owner: ~90 at stock, the same they used to see with 28 CUs +
 not measured at the same spot on the map. The GPU was busy for 6.7 minutes without display
 errors, including about 2 minutes with FurMark open at the same time.
 
+## Forza Horizon 5 at 1080p, 32 CUs
+
+Free roam, with stock MorePowerTool limits, +20% power limit and 1900 MHz memory. FPS as
+shown by the Adrenalin overlay.
+
+| | ~2620 MHz | ~2725 MHz | ~2730 MHz, ray tracing on Extreme |
+|---|---|---|---|
+| FPS | 122 | 125 | 103 |
+| 99% FPS | not recorded | 115 | 97 |
+| Power | ~102 W | 116 W | 113 W |
+| Hotspot | 69 to 73 °C | 80 °C | 82 °C |
+
+The three columns come from different places on the map, so they do not show the cost of
+ray tracing. Video memory was almost full in the last one (8108 of 8192 MB).
+
+Whole session: 14.7 minutes under load, average 2683 MHz and 108 W, hotspot up to 84 °C, no
+display errors, no crashes and no visible defects in reflections, according to the owner.
+
+Before the unlock, with 28 CUs overclocked to 2865 MHz, the owner had recorded 116 FPS in
+the desert. The graphics settings may not have been identical.
+
 ## Best results, 32 CUs, raised limits
 
 > MorePowerTool limits above stock, room at 18 °C and a fan blowing directly at the card.
@@ -108,5 +129,5 @@ submit, and the result is subject to HWBOT moderation.
 ## Still to be measured
 
 - FurMark and games with 28 and 32 CUs, at the same settings and the same spot
-- Ray tracing
+- The cost of ray tracing, at the same spot
 - Several days of use

@@ -161,14 +161,14 @@ only 28 active**.
 
 # What is known so far (on this single card)
 
-- Compute, texture sampling, FurMark (almost 11 minutes) and a few minutes of Minecraft:
-  no errors.
+- Compute, texture sampling, FurMark (almost 11 minutes), a few minutes of Minecraft and
+  about 15 minutes of Forza Horizon 5, partly with ray tracing on Extreme: no errors.
 - 10.6% (Linux) to 12.2% (Windows) faster in pure compute, under the same conditions.
 - The `.efi` files here were rebuilt after the messages were translated to English. The
   logic is the same and they pass the simulated tests, but these exact builds have not
   been run on the card yet.
-- **Not tested yet:** hibernation, Secure Boot with the `.efi` hash enrolled, anti-cheat,
-  ray tracing and several days of use.
+- **Not tested yet:** hibernation, Secure Boot with the `.efi` hash enrolled, anti-cheat
+  and several days of use.
 
 Measurements are in [BENCHMARKS.md](BENCHMARKS.md).
 
