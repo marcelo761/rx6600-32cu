@@ -1,170 +1,183 @@
-# RX 6600 com 32 CUs (2048 shaders)
+# RX 6600 with 32 CUs (2048 shaders)
 
-**English summary.** On one ASRock RX 6600 (Navi 23, `1002:73FF`), the 4 missing CUs
-turned out not to be disabled by the fuse register: `CC_GC_SHADER_ARRAY_CONFIG` reports
-all 32 CUs available, and they are turned off at power-on through
-`GC_USER_SHADER_ARRAY_CONFIG`. This small UEFI program clears that register before Windows
-starts, then boots Windows. Nothing is flashed; a power cycle undoes it. **Tested on a
-single card. Your 4 CUs may be fused off or defective. Use at your own risk.** Start with
-the read-only Linux check in step 2.
+A small UEFI program that re-enables the 4 disabled compute units on an RX 6600 before
+Windows starts. Nothing is flashed to the card: powering off undoes it.
 
----
+> **Tested on ONE card only** (ASRock RX 6600, VBIOS 020.003.000.030.800301, Adrenalin
+> 26.12.1). On yours, the 4 CUs may be fused off or defective. This can cause a black
+> screen, crashes, wrong calculations or loss of unsaved work. Use at your own risk, with
+> no warranty of any kind.
 
-Limpa, antes de o Windows iniciar, o corte de 4 CUs que a BIOS da placa aplica nesta
-RX 6600. Nada é gravado na BIOS da placa: desligar o PC desfaz.
+## How it works
 
-> **Testado em UMA placa só** (ASRock RX 6600, BIOS 020.003.000.030.800301, driver
-> Adrenalin 26.12.1). Na sua, os 4 CUs podem estar cortados de fábrica ou ter defeito.
-> Pode dar tela preta, travamento, erro de cálculo ou perda do que não foi salvo.
-> Use por sua conta e risco, sem garantia nenhuma.
+On this card (Navi 23, `1002:73FF`) the 4 missing CUs are not disabled by the fuse
+register. `CC_GC_SHADER_ARRAY_CONFIG` reports all 32 CUs as available. They are turned off
+at power-on through `GC_USER_SHADER_ARRAY_CONFIG`, which the Linux amdgpu driver calls the
+"vbios setting".
 
-## Serve para a minha placa?
+The program:
 
-- Só **RX 6600 comum** (`1002:73FF`). Em outra placa os programas param sem mexer nela.
-- Mesmo numa RX 6600, depende do chip. O **passo 2** responde isso sem alterar nada.
-- **Não** grave a BIOS da 6600 XT nem uma BIOS editada por causa disso.
-- Não se sabe como os anti-cheats reagem. Não use em conta que não pode perder.
+1. Checks that the card is an RX 6600 and that both registers hold the expected values.
+2. Clears `GC_USER_SHADER_ARRAY_CONFIG`.
+3. Boots Windows normally.
 
-# Manual de instalação
+It does not modify the VBIOS, the Device ID, the AMD driver or Windows, and nothing stays
+running afterwards. The code that touches the card is in [src/gpu.rs](src/gpu.rs).
 
-Faça na ordem. Cada passo só vale a pena se o anterior deu certo.
+## Will it work on my card?
 
-## Passo 1. Preparar
+- **Plain RX 6600 only** (`1002:73FF`). On any other card the programs stop without
+  touching it.
+- Even on an RX 6600, it depends on the chip. **Step 2** answers that without changing
+  anything.
+- **Do not** flash a 6600 XT VBIOS or an edited VBIOS because of this.
+- How anti-cheats react is unknown. Do not use it on an account you cannot afford to lose.
 
-1. Faça backup do que for importante.
-2. Volte o overclock da placa para o padrão.
-3. Desligue o **Secure Boot** na BIOS da placa-mãe. Se usa BitLocker, tenha a chave de
-   recuperação em mãos antes.
-4. Prepare um pendrive com o [Ventoy](https://www.ventoy.net). **Isso apaga o pendrive.**
-5. Copie para ele a ISO do [SystemRescue](https://www.system-rescue.org/Download/) e o
-   arquivo `rx6600_32cu.efi`.
-6. Copie os arquivos da pasta `linux` para uma partição **interna** NTFS que não seja a
-   do Windows com BitLocker. Os comandos abaixo supõem que ela se chama `Dados` e que os
-   arquivos estão na raiz. Se o nome for outro, troque nos comandos.
-7. Tire foto deste manual: você vai ficar sem esta tela.
+# Installation guide
 
-## Passo 2. Ver se a placa serve (Linux, só leitura)
+Follow the steps in order. Each one is only worth doing if the previous one worked.
 
-1. **Reinicie** (não use Desligar) e abra o menu de boot da placa-mãe: F8 na ASUS, F11 ou
-   F12 em outras.
-2. Escolha o pendrive, a ISO do SystemRescue e `Boot in normal mode`.
-3. Quando aparecer o `#`, digite uma linha por vez:
+The programs print their messages in Portuguese. The ones that matter are explained below.
+
+## Step 1. Prepare
+
+1. Back up anything important.
+2. Set the card's overclock back to default.
+3. Turn off **Secure Boot** in the motherboard firmware. If you use BitLocker, have your
+   recovery key at hand first.
+4. Prepare a USB drive with [Ventoy](https://www.ventoy.net). **This erases the drive.**
+5. Copy the [SystemRescue](https://www.system-rescue.org/Download/) ISO and
+   `rx6600_32cu.efi` to it.
+6. Copy the files from the `linux` folder to the root of an **internal** NTFS partition
+   that is not encrypted with BitLocker. The commands below assume its label is `Data`. If
+   yours is different, change it in the commands.
+7. Take a photo of this guide: you will not have this screen available.
+
+## Step 2. Check whether the card qualifies (Linux, read-only)
+
+1. **Restart** the PC (do not use Shut down) and open the motherboard's boot menu: F8 on
+   ASUS, F11 or F12 on others.
+2. Choose the USB drive, the SystemRescue ISO and `Boot in normal mode`.
+3. At the `#` prompt, type one line at a time:
 
 ```
-loadkeys br-abnt2
-mount -o ro /dev/disk/by-label/Dados /mnt
+mount -o ro /dev/disk/by-label/Data /mnt
 python3 /mnt/ler_shaders.py
 ```
 
-4. Compare com a tabela. Só continue se der **exatamente** isto:
+4. Compare with the table. Continue only if you get **exactly** this:
 
-| Grupo | CC | USER |
+| Group | CC | USER |
 |---|---|---|
-| SE0 SA0 e SE1 SA0 | `0xfff00001` | `0x00000000` |
-| SE0 SA1 e SE1 SA1 | `0xfff00001` | `0x00080000` |
+| SE0 SA0 and SE1 SA0 | `0xfff00001` | `0x00000000` |
+| SE0 SA1 and SE1 SA1 | `0xfff00001` | `0x00080000` |
 
-**`CC` diferente** quer dizer corte gravado no chip: pare, não tem o que fazer.
-**Só o `USER` diferente:** os programas daqui também param, sem alterar nada.
+**Different `CC`** means the CUs are fused off: stop, nothing can be done.
+**Only `USER` is different:** these programs will also stop, without changing anything.
 
-## Passo 3. Ver se os 4 CUs funcionam (Linux)
+## Step 3. Check that the 4 CUs work (Linux)
 
-Um CU com defeito pode errar conta sem travar. **Não pule este passo.**
+A defective CU can return wrong results without crashing. **Do not skip this step.**
 
-1. Reinicie pelo pendrive de novo. No menu do SystemRescue, aperte **E**.
-2. Vá ao fim da linha que começa com `linux`, dê um espaço, digite
-   `modprobe.blacklist=amdgpu` e aperte **F10**.
-3. No `#`:
+1. Restart from the USB drive again. In the SystemRescue menu, press **E**.
+2. Go to the end of the line starting with `linux`, add a space, type
+   `modprobe.blacklist=amdgpu` and press **F10**.
+3. At the `#` prompt:
 
 ```
-loadkeys br-abnt2
-mount -o ro /dev/disk/by-label/Dados /mnt
+mount -o ro /dev/disk/by-label/Data /mnt
 python3 /mnt/ligar_shaders.py
 ```
 
-4. Só siga se aparecer `active_cu_number 32` e `Erros do driver: 0`. Aí rode:
+4. Continue only if it shows `active_cu_number 32` and `Erros do driver: 0` (driver
+   errors: 0). Then run:
 
 ```
 python3 /mnt/testar_calculo.py
 ```
 
-5. Tem que terminar em **`PASSOU`**. Qualquer erro: não instale.
-6. Desligue com `poweroff` e espere uns 10 segundos.
+5. It must end with **`PASSOU`** (passed). If there is any error, do not install.
+6. Shut down with `poweroff` and wait about 10 seconds.
 
-Se travar ou ficar tela preta, desligue no botão. A placa volta ao normal sozinha.
+If it freezes or the screen goes black, hold the power button. The card returns to normal
+on its own.
 
-## Passo 4. Testar no Windows pelo pendrive
+## Step 4. Test in Windows from the USB drive
 
-1. Ligue pelo pendrive e escolha `rx6600_32cu.efi` no menu do Ventoy.
-2. Quando aparecer `RX 6600 e Windows encontrados`, aperte **Enter**.
-3. No Windows, o GPU-Z deve mostrar **2048 Unified**.
-4. Rode o FurMark com o *artifact scanner* por uns 10 minutos e jogue algo offline.
-   Apareceu artefato, piscada ou queda: não instale.
+1. Boot from the USB drive and choose `rx6600_32cu.efi` in the Ventoy menu.
+2. When it shows `RX 6600 e Windows encontrados` (RX 6600 and Windows found), press
+   **Enter**. Press **Esc** to leave without changing anything.
+3. In Windows, GPU-Z should show **2048 Unified**.
+4. Run FurMark with the artifact scanner for about 10 minutes and play something offline.
+   If you see artifacts, flickering or crashes, do not install.
 
-## Passo 5. Instalar no disco
+## Step 5. Install to disk
 
-A partir daqui o pendrive não é mais necessário. Extraia o projeto numa pasta, abra o
-**PowerShell como administrador** nela e rode:
+The USB drive is no longer needed from here on. Extract the project to a folder, open
+**PowerShell as administrator** in it and run:
 
     powershell -ExecutionPolicy Bypass -File .\boot32.ps1 -Acao Instalar
 
-Tem que terminar em `PRONTO`. Ele cria a opção de boot **"Windows 32 CUs"** e usa **só no
-próximo boot**. A entrada original do Windows não é alterada.
+It must end with `PRONTO` (done). `PAREI` means it stopped because of a problem. It creates
+a boot option called **"Windows 32 CUs"** and uses it **for the next boot only**. The
+original Windows boot entry is not changed.
 
-Reinicie e confira o GPU-Z. **Se der problema**, desligue no botão: o boot seguinte já é o
-Windows normal.
+Restart and check GPU-Z. **If something goes wrong**, hold the power button: the following
+boot is already the normal Windows one.
 
-## Passo 6. Deixar fixo
+## Step 6. Make it permanent
 
-Só depois de o passo 5 funcionar:
+Only after step 5 works:
 
     powershell -ExecutionPolicy Bypass -File .\boot32.ps1 -Acao Atualizar -SemInicioRapido
 
-Isso põe os 32 CUs em todo boot e desliga a Inicialização Rápida do Windows, para que
-Desligar e ligar passe sempre por um boot completo.
+This enables the 32 CUs on every boot and turns off Windows Fast Startup, so that shutting
+down and powering on always goes through a full boot.
 
-## Voltar atrás
+## Going back
 
-| Quero | Como |
+| I want to | How |
 |---|---|
-| Ligar **uma vez** com 28 CUs | Menu de boot da placa-mãe > `Windows Boot Manager` |
-| Voltar o Windows normal a primeiro | `boot32.ps1 -Acao Normal` |
-| **Desinstalar** | `boot32.ps1 -Acao Remover` |
-| Religar a Inicialização Rápida | Opções de Energia > Escolher a função dos botões de energia |
+| Boot **once** with 28 CUs | Motherboard boot menu > `Windows Boot Manager` |
+| Make normal Windows the default again | `boot32.ps1 -Acao Normal` |
+| **Uninstall** | `boot32.ps1 -Acao Remover` |
+| Turn Fast Startup back on | Power Options > Choose what the power buttons do |
 
-Outras ações: `Padrao` (32 CUs em todo boot), `Estado` (mostra a ordem de boot). Com
-`-Simular`, mostra os comandos sem executar.
+Other actions: `Padrao` (32 CUs on every boot) and `Estado` (shows the boot order). Add
+`-Simular` to print the commands without running them.
 
-## Problemas comuns
+## Common problems
 
-| O que aconteceu | Causa provável |
+| What happened | Likely cause |
 |---|---|
-| O `.efi` não aparece no Ventoy | Ele esconde arquivos menores que 32 KB. Baixe o arquivo de novo |
-| "O amdgpu já está carregado" | Faltou o `modprobe.blacklist=amdgpu` |
-| "Placa diferente do esperado" | O corte da sua placa não é igual ao desta. Nada foi alterado |
-| Voltou para 28 depois de suspender | Esperado. Reinicie |
-| Voltou para 28 depois de o driver cair | Esperado. Reinicie |
+| The `.efi` does not show up in Ventoy | It hides files smaller than 32 KB. Download the file again |
+| "O amdgpu ja esta carregado" | `modprobe.blacklist=amdgpu` is missing |
+| "diferente do esperado" (different from expected) | Your card's configuration does not match this one. Nothing was changed |
+| Back to 28 CUs after sleep | Expected. Restart |
+| Back to 28 CUs after a driver crash | Expected. Restart |
 
-Nos dois últimos casos o driver continua contando 32, e o **GPU-Z pode mostrar 2048 mesmo
-com 28 ativos**.
+In the last two cases the driver still counts 32 CUs, and **GPU-Z may show 2048 even with
+only 28 active**.
 
-# O que já se sabe (nessa única placa)
+# What is known so far (on this single card)
 
-- Cálculo, textura, FurMark (quase 11 minutos) e alguns minutos de Minecraft: nenhum erro.
-- Ganho de 10,6% (Linux) a 12,2% (Windows) em cálculo puro, nas mesmas condições.
-- **Ainda não testados:** hibernar, Secure Boot com o hash do `.efi` cadastrado,
-  anti-cheat, ray tracing e uso por vários dias.
+- Compute, texture sampling, FurMark (almost 11 minutes) and a few minutes of Minecraft:
+  no errors.
+- 10.6% (Linux) to 12.2% (Windows) faster in pure compute, under the same conditions.
+- **Not tested yet:** hibernation, Secure Boot with the `.efi` hash enrolled, anti-cheat,
+  ray tracing and several days of use.
 
-Medições em [BENCHMARKS.md](BENCHMARKS.md).
+Measurements are in [BENCHMARKS.md](BENCHMARKS.md) (in Portuguese).
 
-# Compilar
+# Building
 
     rustup target add x86_64-unknown-uefi
     cargo test
     cargo build --release --target x86_64-unknown-uefi                   # rx6600_32cu.efi
     cargo build --release --target x86_64-unknown-uefi --features auto   # rx6600_32cu_auto.efi
 
-Os dois saem com o mesmo nome; renomeie o segundo para `rx6600_32cu_auto.efi`.
+Both builds produce the same file name; rename the second one to `rx6600_32cu_auto.efi`.
 
-# Licença
+# License
 
 [MIT](LICENSE).
